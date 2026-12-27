@@ -7,11 +7,18 @@ use crate::property_processor::{ColumnValue, PropertyProcessor};
 pub struct Multiplexer<P1: FeatureProcessor, P2: FeatureProcessor> {
     p1: P1,
     p2: P2,
+    p1_properties_done: bool,
+    p2_properties_done: bool,
 }
 
 impl<P1: FeatureProcessor, P2: FeatureProcessor> Multiplexer<P1, P2> {
     pub fn new(p1: P1, p2: P2) -> Multiplexer<P1, P2> {
-        Multiplexer { p1, p2 }
+        Multiplexer {
+            p1,
+            p2,
+            p1_properties_done: false,
+            p2_properties_done: false,
+        }
     }
 }
 
@@ -33,6 +40,8 @@ impl<P1: FeatureProcessor, P2: FeatureProcessor> FeatureProcessor for Multiplexe
         self.p2.feature_end(idx)
     }
     fn properties_begin(&mut self) -> Result<()> {
+        self.p1_properties_done = false;
+        self.p2_properties_done = false;
         self.p1.properties_begin()?;
         self.p2.properties_begin()
     }
@@ -184,8 +193,12 @@ impl<P1: FeatureProcessor, P2: FeatureProcessor> GeomProcessor for Multiplexer<P
 
 impl<P1: FeatureProcessor, P2: FeatureProcessor> PropertyProcessor for Multiplexer<P1, P2> {
     fn property(&mut self, i: usize, colname: &str, colval: &ColumnValue) -> Result<bool> {
-        self.p1
-            .property(i, colname, colval)
-            .and(self.p2.property(i, colname, colval))
+        if !self.p1_properties_done {
+            self.p1_properties_done = self.p1.property(i, colname, colval)?;
+        }
+        if !self.p2_properties_done {
+            self.p2_properties_done = self.p2.property(i, colname, colval)?;
+        }
+        Ok(self.p1_properties_done && self.p2_properties_done)
     }
 }

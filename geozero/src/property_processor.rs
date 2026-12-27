@@ -44,7 +44,7 @@ pub enum ColumnValue<'a> {
 /// ```
 #[allow(unused_variables)]
 pub trait PropertyProcessor {
-    /// Process property value. Abort processing, if return value is true.
+    /// Return `true` to skip the remaining properties of this feature.
     ///
     /// - `idx`: the positional index of the property.
     /// - `name` is the name of the column

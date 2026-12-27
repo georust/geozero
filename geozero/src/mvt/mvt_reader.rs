@@ -19,8 +19,15 @@ pub fn process(layer: &MvtLayer, processor: &mut impl FeatureProcessor) -> Resul
         processor.feature_begin(idx as u64)?;
 
         processor.properties_begin()?;
-        for (i, (key, value)) in feature.properties.iter().enumerate() {
-            process_property(i, key, value, processor)?;
+        let mut i = 0;
+        for (key, value) in &feature.properties {
+            let Some(value) = column_value(value) else {
+                continue;
+            };
+            if processor.property(i, key, &value)? {
+                break;
+            }
+            i += 1;
         }
         processor.properties_end()?;
 
@@ -33,25 +40,16 @@ pub fn process(layer: &MvtLayer, processor: &mut impl FeatureProcessor) -> Resul
     processor.dataset_end()
 }
 
-fn process_property(
-    idx: usize,
-    key: &str,
-    value: &MvtValue,
-    processor: &mut impl FeatureProcessor,
-) -> Result<()> {
-    match value {
-        MvtValue::String(v) => processor.property(idx, key, &ColumnValue::String(v))?,
-        MvtValue::Float(v) => processor.property(idx, key, &ColumnValue::Float(*v))?,
-        MvtValue::Double(v) => processor.property(idx, key, &ColumnValue::Double(*v))?,
-        MvtValue::Int(v) | MvtValue::SInt(v) => {
-            processor.property(idx, key, &ColumnValue::Long(*v))?
-        }
-        MvtValue::UInt(v) => processor.property(idx, key, &ColumnValue::ULong(*v))?,
-        MvtValue::Bool(v) => processor.property(idx, key, &ColumnValue::Bool(*v))?,
-        // `Null` carries no value; nothing to emit.
-        MvtValue::Null => false,
-    };
-    Ok(())
+fn column_value(value: &MvtValue) -> Option<ColumnValue<'_>> {
+    Some(match value {
+        MvtValue::String(v) => ColumnValue::String(v),
+        MvtValue::Float(v) => ColumnValue::Float(*v),
+        MvtValue::Double(v) => ColumnValue::Double(*v),
+        MvtValue::Int(v) | MvtValue::SInt(v) => ColumnValue::Long(*v),
+        MvtValue::UInt(v) => ColumnValue::ULong(*v),
+        MvtValue::Bool(v) => ColumnValue::Bool(*v),
+        MvtValue::Null => return None,
+    })
 }
 
 impl GeozeroGeometry for MvtFeature {
