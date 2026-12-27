@@ -1,5 +1,10 @@
 ## UNRELEASED
 
+* Skip null GeoJSON and MVT properties without leaving gaps in property indices.
+* Honor early completion of property processing in GeoJSON, MVT, CSV and `Multiplexer`.
+  Return `Ok(false)` from `PropertyProcessor::property` to keep receiving properties.
+* Keep all properties in `GeoFeatureWriter` when the reader supports early completion.
+
 * Implement `GeozeroGeometry::srid` and `dims` for wkb types
 * Add `style` option to SVGWriter for writing \<style\> tags
 * Add `BoundsProcessor` to compute bounds of geometry

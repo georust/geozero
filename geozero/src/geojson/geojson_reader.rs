@@ -229,9 +229,9 @@ pub(crate) fn process_properties<P: PropertyProcessor>(
     properties: &Map<String, JsonValue>,
     processor: &mut P,
 ) -> Result<()> {
-    for (i, (key, value)) in properties.iter().enumerate() {
-        // Could we provide a stable property index?
-        match value {
+    let mut i = 0;
+    for (key, value) in properties {
+        let finish = match value {
             JsonValue::String(v) => processor.property(i, key, &ColumnValue::String(v))?,
             JsonValue::Number(v) => {
                 if v.is_f64() {
@@ -255,9 +255,12 @@ pub(crate) fn process_properties<P: PropertyProcessor>(
                     serde_json::to_string(v).map_err(|_err| GeozeroError::Property(key.clone()))?;
                 processor.property(i, key, &ColumnValue::Json(&json_string))?
             }
-            // For null values omit the property
-            JsonValue::Null => false,
+            JsonValue::Null => continue,
         };
+        if finish {
+            break;
+        }
+        i += 1;
     }
     Ok(())
 }

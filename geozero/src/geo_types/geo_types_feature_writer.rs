@@ -149,7 +149,7 @@ impl PropertyProcessor for GeoFeatureWriter {
             .as_mut()
             .expect("properties should be initialized before traversing properties");
         properties.insert(name.to_string(), OwnedColumnValue::from(value));
-        Ok(true)
+        Ok(false)
     }
 }
 

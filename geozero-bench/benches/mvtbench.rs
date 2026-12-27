@@ -244,7 +244,7 @@ impl PropertyProcessor for Proc {
         black_box(idx);
         black_box(name);
         black_box(value);
-        Ok(true)
+        Ok(false)
     }
 }
 

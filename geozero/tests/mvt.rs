@@ -262,7 +262,7 @@ impl PropertyProcessor for Proc {
         value: &ColumnValue,
     ) -> geozero::error::Result<bool> {
         writeln!(self.buf, "    property {idx}: {name} = {value:?}").unwrap();
-        Ok(true)
+        Ok(false)
     }
 }
 

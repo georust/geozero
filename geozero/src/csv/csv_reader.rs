@@ -176,7 +176,9 @@ pub fn process_csv_features(
 
         for (output_idx, (header, field)) in properties_iter.enumerate() {
             let value = &ColumnValue::String(field);
-            processor.property(output_idx, header, value)?;
+            if processor.property(output_idx, header, value)? {
+                break;
+            }
         }
 
         processor.properties_end()?;
