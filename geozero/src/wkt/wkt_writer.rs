@@ -11,6 +11,7 @@ pub struct WktWriter<W: Write> {
     srid: Option<i32>,
     dialect: WktDialect,
     first_header: bool,
+    wrote_feature_geometry: bool,
     /// Stack of in-progress geometry sizes
     geometry_sizes: Vec<usize>,
     pub(crate) out: W,
@@ -36,6 +37,7 @@ impl<W: Write> WktWriter<W> {
             srid,
             dialect,
             first_header: true,
+            wrote_feature_geometry: false,
             geometry_sizes: vec![],
             out,
         }
@@ -59,7 +61,13 @@ impl<W: Write> WktWriter<W> {
     }
     fn geom_begin(&mut self, tag: &[u8], tagged: bool, size: usize, idx: usize) -> Result<()> {
         self.header(self.srid)?;
-        self.comma(idx)?;
+        // Each feature geometry starts at index zero. Keep the WKT separator
+        // between successive features, independent of nested geometry indices.
+        if self.geometry_sizes.is_empty() && self.wrote_feature_geometry {
+            self.out.write_all(b",")?;
+        } else {
+            self.comma(idx)?;
+        }
         if tagged {
             self.out.write_all(tag)?;
         }
@@ -233,7 +241,12 @@ impl<W: Write> GeomProcessor for WktWriter<W> {
 
 impl<W: Write> PropertyProcessor for WktWriter<W> {}
 
-impl<W: Write> FeatureProcessor for WktWriter<W> {}
+impl<W: Write> FeatureProcessor for WktWriter<W> {
+    fn geometry_end(&mut self) -> Result<()> {
+        self.wrote_feature_geometry = true;
+        Ok(())
+    }
+}
 
 #[cfg(test)]
 mod test {
